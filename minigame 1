@@ -1,0 +1,256 @@
+label start:
+    call shield_minigame_4dir
+    return
+
+init python:
+    import random
+
+    # ---- 게임 설정값 ----
+    GAME_WIDTH = config.screen_width    
+    GAME_HEIGHT = config.screen_height  
+    CENTER_X = GAME_WIDTH // 2
+    CENTER_Y = GAME_HEIGHT // 2
+
+    PLAYER_SIZE = 44       
+    HIT_RADIUS = 55         
+    PROJECTILE_SIZE = 18
+    PROJECTILE_SPEED = 7    
+    PUSH_SPEED = 22         
+    SPAWN_INTERVAL = 0.8    
+
+    EFFECT_IMAGE = "hit_effect"  
+    EFFECT_DURATION = 0.35   
+    EFFECT_SMALL_ZOOM = 0.35  
+
+    DIRECTIONS = ["up", "down", "left", "right"]
+
+    class Projectile(object):
+        def __init__(self, direction):
+            self.direction = direction
+            self.pushed = False   
+            if direction == "up":       
+                self.x = CENTER_X
+                self.y = -20
+            elif direction == "down":   
+                self.x = CENTER_X
+                self.y = GAME_HEIGHT + 20
+            elif direction == "left":   
+                self.x = -20
+                self.y = CENTER_Y
+            elif direction == "right":  
+                self.x = GAME_WIDTH + 20
+                self.y = CENTER_Y
+
+        def move(self, dt=0.03):
+            # 밀려나는 중이면 더 빠른 속도로, 원래 오던 방향의 반대로 이동
+            speed = PUSH_SPEED if self.pushed else PROJECTILE_SPEED
+            sign = -1 if self.pushed else 1
+
+            if self.pushed:
+                self.push_time += dt
+
+            if self.direction == "up":
+                self.y += speed * sign
+            elif self.direction == "down":
+                self.y -= speed * sign
+            elif self.direction == "left":
+                self.x += speed * sign
+            elif self.direction == "right":
+                self.x -= speed * sign
+
+        def push_back(self):
+            self.pushed = True
+            self.push_time = 0.0
+
+        def distance_to_center(self):
+            return ((self.x - CENTER_X) ** 2 + (self.y - CENTER_Y) ** 2) ** 0.5
+
+        def out_of_bounds(self):
+            return (self.x < -50 or self.x > GAME_WIDTH + 50
+                    or self.y < -50 or self.y > GAME_HEIGHT + 50)
+
+    class HitEffect(object):
+        """막는 순간 잠깐 나타났다 사라지는 타격 이펙트"""
+        def __init__(self, direction):
+            self.direction = direction
+            self.elapsed = 0.0
+
+        def update(self, dt):
+            self.elapsed += dt
+
+        def finished(self):
+            return self.elapsed >= EFFECT_DURATION
+
+        def position(self):
+            
+            offset = PLAYER_SIZE // 2 + 20
+            if self.direction == "up":
+                return (CENTER_X, CENTER_Y - offset)
+            elif self.direction == "down":
+                return (CENTER_X, CENTER_Y + offset)
+            elif self.direction == "left":
+                return (CENTER_X - offset, CENTER_Y)
+            elif self.direction == "right":
+                return (CENTER_X + offset, CENTER_Y)
+
+        def zoom(self):
+           
+            progress = min(1.0, self.elapsed / 0.1)
+            return EFFECT_SMALL_ZOOM * progress
+
+        def alpha(self):
+            progress = min(1.0, self.elapsed / EFFECT_DURATION)
+            return 1.0 - progress
+
+    def new_game():
+        store.shield_facing = "up"
+        store.projectiles = []
+        store.hit_effects = []
+        store.score = 0
+        store.lives = 3
+        store.spawn_timer = 0.0
+        store.game_over = False
+
+    def set_facing(d):
+        if not store.game_over:
+            store.shield_facing = d
+
+    def update_game(dt=0.03):
+        if store.game_over:
+            return
+
+        # 투사체 생성
+        store.spawn_timer += dt
+        if store.spawn_timer >= SPAWN_INTERVAL:
+            store.spawn_timer = 0.0
+            d = random.choice(DIRECTIONS)
+            store.projectiles.append(Projectile(d))
+
+        # 투사체 이동 및 판정
+        survivors = []
+        for p in store.projectiles:
+            p.move(dt)
+
+            if not p.pushed and p.distance_to_center() <= HIT_RADIUS:
+                if store.shield_facing == p.direction:
+                    store.score += 1     
+                    p.push_back()       
+                    store.hit_effects.append(HitEffect(p.direction))  
+                else:
+                    store.lives -= 1     
+                    continue              
+
+            if not p.out_of_bounds():
+                survivors.append(p)
+
+        store.projectiles = survivors
+
+        # 타격 이펙트 갱신 
+        remaining_effects = []
+        for e in store.hit_effects:
+            e.update(dt)
+            if not e.finished():
+                remaining_effects.append(e)
+        store.hit_effects = remaining_effects
+
+        if store.lives <= 0:
+            store.game_over = True
+
+        renpy.restart_interaction()
+
+
+screen shield_game_4dir_screen():
+
+    timer 0.03 repeat True action Function(update_game, 0.03)
+
+    key "K_w" action Function(set_facing, "up")
+    key "K_s" action Function(set_facing, "down")
+    key "K_a" action Function(set_facing, "left")
+    key "K_d" action Function(set_facing, "right")
+
+    add "#1a1a1a"
+
+    # 점수 / 목숨 
+    vbox:
+        xpos 20
+        ypos 20
+        text "점수: [score]" size 32 color "#ffffff"
+        text "목숨: [lives]" size 32 color "#ff8888"
+
+    # 투사체 
+    for p in projectiles:
+        $ pop_scale = 1.0 + max(0.0, 0.35 - p.push_time) if p.pushed else 1.0
+        $ psize = int(PROJECTILE_SIZE * pop_scale)
+        frame:
+            xpos int(p.x - psize // 2)
+            ypos int(p.y - psize // 2)
+            xysize (psize, psize)
+            background ("#ccffcc" if (p.pushed and p.push_time < 0.1) else ("#66ff99" if p.pushed else "#ffcc00"))
+
+    # 플레이어
+    frame:
+        xpos CENTER_X - PLAYER_SIZE // 2
+        ypos CENTER_Y - PLAYER_SIZE // 2
+        xysize (PLAYER_SIZE, PLAYER_SIZE)
+        background "#888888"
+
+    # 타격
+    for e in hit_effects:
+        $ ex, ey = e.position()
+        add EFFECT_IMAGE:
+            xpos ex
+            ypos ey
+            xanchor 0.5
+            yanchor 0.5
+            zoom e.zoom()
+            alpha e.alpha()
+
+    # 방패
+    if shield_facing == "up":
+        frame:
+            xpos CENTER_X - 30
+            ypos CENTER_Y - PLAYER_SIZE // 2 - 18
+            xysize (60, 14)
+            background "#3399ff"
+    elif shield_facing == "down":
+        frame:
+            xpos CENTER_X - 30
+            ypos CENTER_Y + PLAYER_SIZE // 2 + 4
+            xysize (60, 14)
+            background "#3399ff"
+    elif shield_facing == "left":
+        frame:
+            xpos CENTER_X - PLAYER_SIZE // 2 - 18
+            ypos CENTER_Y - 30
+            xysize (14, 60)
+            background "#3399ff"
+    elif shield_facing == "right":
+        frame:
+            xpos CENTER_X + PLAYER_SIZE // 2 + 4
+            ypos CENTER_Y - 30
+            xysize (14, 60)
+            background "#3399ff"
+
+    # 안내 문구
+    text "WASD로 방패 방향을 바꾸세요" xpos 20 ypos (GAME_HEIGHT - 50) size 22 color "#aaaaaa"
+
+    # 게임오버 처리
+    if game_over:
+        frame:
+            align (0.5, 0.5)
+            background "#000000cc"
+            padding (40, 40)
+            vbox:
+                spacing 20
+                text "게임 오버! 최종 점수: [score]" size 40 color "#ffffff"
+                textbutton "다시 시작" action [Function(new_game), Function(renpy.restart_interaction)]
+                textbutton "종료" action Return()
+
+
+
+label shield_minigame_4dir:
+    $ new_game()
+    call screen shield_game_4dir_screen
+
+    "미니게임을 종료했습니다. 최종 점수는 [score]점입니다."
+    return
