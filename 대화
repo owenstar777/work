@@ -5,7 +5,7 @@ define s1 = Character("학생 1")
 define s2 = Character("학생 2")
 define z = Character("해설")
 define t = Character("선생님")
-
+image prologue_end = "prologue_end"
 
 label start:
     # 대화문
