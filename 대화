@@ -1,0 +1,57 @@
+default player_name = "외계인"
+define p = Character("[player_name]")
+define n1 = Character("지나가던 사람")
+define s1 = Character("학생 1")
+define s2 = Character("학생 2")
+define z = Character("해설")
+define t = Character("선생님")
+
+
+label start:
+    # 대화문
+    p "$*&(^$#%%((#@@&#$ (방향을 잘못잡았네;;)"
+    p "#@$&#%%@&$#&$&#&@& (어 저기 사람이다)"
+    p "@#%%$#$#@##$@$#^#"
+    n1 "아 외계인인데 지구에서 살 곳 추천좀 해달라고요?"
+    n1 "사람이랑 만나는 걸 피하고 싶다고요?"
+    n1 "그럼 ‘학교’ 라는 곳이 아주 좋아요!"
+    p "감사합니다"
+    # 여기서 사람으로 변신
+    p "이름은 뭘로할까?"
+    python:
+        banned_names = ["관리자", "운영자", "바보", "admin"]
+
+        while True:
+            name_input = renpy.input("이름을 입력해주세요. (최대 5자)", default="주인공", length=5).strip()
+
+            if not name_input:
+                renpy.notify("이름을 한 글자 이상 입력해야 합니다.")
+                continue
+
+            if name_input in banned_names:
+                renpy.notify("사용할 수 없는 이름입니다.")
+                continue
+
+            player_name = name_input
+            renpy.restart_interaction()
+            break
+
+    
+    z "학교안"
+
+    s1 "선생님 저기 우주선 터졌는데요?"
+    t "시험 기간이니깐 조용히 해라"
+    s1 "네"
+    
+    window hide
+
+    # 보여줄 이미지를 표시 
+    show prologue_end with dissolve
+
+    # 6초간 대기
+    $ renpy.pause(6.0, hard=True)
+
+    #이미지 숨기기
+    hide prologue_end with dissolve
+
+    return
