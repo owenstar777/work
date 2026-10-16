@@ -5,7 +5,6 @@ label start:
 init python:
     import random
 
-    # ---- 게임 설정값 ----
     GAME_WIDTH = config.screen_width    
     GAME_HEIGHT = config.screen_height  
     CENTER_X = GAME_WIDTH // 2
@@ -37,52 +36,45 @@ init python:
             self.p_type = p_type          
             self.pushed = False   
             self.reversed = False         
-            self.reverse_anim_time = 0.0  # 회전 연출용 타이머
+            self.reverse_anim_time = 0.0  
             self.push_time = 0.0
 
             self.set_position_by_direction(direction, offset_dist=0)
 
         def set_position_by_direction(self, direction, offset_dist=0):
-            """시작 위치 설정 (offset_dist가 지정되면 화면 밖 대신 더 가까운 위치에서 생성)"""
             self.direction = direction
             
             if offset_dist == 0:
-                # 일반 생성 (화면 밖)
-                if direction == "up":       
+                if direction == "up":      
                     self.x, self.y = CENTER_X, -20
-                elif direction == "down":   
+                elif direction == "down":  
                     self.x, self.y = CENTER_X, GAME_HEIGHT + 20
-                elif direction == "left":   
+                elif direction == "left":  
                     self.x, self.y = -20, CENTER_Y
                 elif direction == "right":  
                     self.x, self.y = GAME_WIDTH + 20, CENTER_Y
             else:
-                # 근처 생성 (반전 시 플레이어 가까운 곳에서 스폰)
-                if direction == "up":       
+                if direction == "up":      
                     self.x, self.y = CENTER_X, CENTER_Y - offset_dist
-                elif direction == "down":   
+                elif direction == "down":  
                     self.x, self.y = CENTER_X, CENTER_Y + offset_dist
-                elif direction == "left":   
+                elif direction == "left":  
                     self.x, self.y = CENTER_X - offset_dist, CENTER_Y
                 elif direction == "right":  
                     self.x, self.y = CENTER_X + offset_dist, CENTER_Y
 
         def move(self, dt=0.03):
-            # 1. 언다인 특수 패턴: 100px(플레이어 바로 앞)까지 오면 반대편 가까운 위치(130px)로 휙 전환
             if self.p_type == "reverse" and not self.pushed and not self.reversed:
                 if self.distance_to_center() <= 100:
                     self.reversed = True
-                    self.reverse_anim_time = 0.2  # 회전 모션 지속시간 (0.2초)
+                    self.reverse_anim_time = 0.2  
                     
-                    # 180도 반대 방향, 중앙 근처(130px)에 재배치
                     new_dir = OPPOSITE_DIR[self.direction]
                     self.set_position_by_direction(new_dir, offset_dist=130)
 
-            # 회전 애니메이션 타이머 감속
             if self.reverse_anim_time > 0:
                 self.reverse_anim_time = max(0.0, self.reverse_anim_time - dt)
 
-            # 2. 이동 처리
             speed = PUSH_SPEED if self.pushed else PROJECTILE_SPEED
             sign = -1 if self.pushed else 1
 
@@ -106,9 +98,8 @@ init python:
             return ((self.x - CENTER_X) ** 2 + (self.y - CENTER_Y) ** 2) ** 0.5
 
         def get_zoom(self):
-            """반전되는 순간 휙 커지는 회전 연출 스케일 계산"""
             if self.reverse_anim_time > 0:
-                return 1.0 + (self.reverse_anim_time / 0.2) * 0.8  # 순간적으로 1.8배까지 팝업
+                return 1.0 + (self.reverse_anim_time / 0.2) * 0.8  
             return 1.0
 
         def out_of_bounds(self):
@@ -139,7 +130,7 @@ init python:
 
         def zoom(self):
             progress = min(1.0, self.elapsed / 0.1)
-            return EFFECT_SMALL_ZOOM * progress
+            return EFFECT_SMALL_ZOOM + (1.0 - EFFECT_SMALL_ZOOM) * progress
 
         def alpha(self):
             progress = min(1.0, self.elapsed / EFFECT_DURATION)
@@ -162,17 +153,14 @@ init python:
         if store.game_over:
             return
 
-        # 투사체 생성
         store.spawn_timer += dt
         if store.spawn_timer >= SPAWN_INTERVAL:
             store.spawn_timer = 0.0
             d = random.choice(DIRECTIONS)
             
-            # 35% 확률로 언다인 반전 패턴 투사체 생성
             p_type = "reverse" if random.random() < 0.35 else "normal"
             store.projectiles.append(Projectile(d, p_type))
 
-        # 투사체 이동 및 판정
         survivors = []
         for p in store.projectiles:
             p.move(dt)
@@ -184,14 +172,13 @@ init python:
                     store.hit_effects.append(HitEffect(p.direction))  
                 else:
                     store.lives -= 1     
-                    continue              
+                    continue             
 
             if not p.out_of_bounds():
                 survivors.append(p)
 
         store.projectiles = survivors
 
-        # 타격 이펙트 갱신 
         remaining_effects = []
         for e in store.hit_effects:
             e.update(dt)
@@ -205,6 +192,35 @@ init python:
         renpy.restart_interaction()
 
 
+screen shield_instruction_screen():
+    frame:
+        align (0.5, 0.5)
+        background "#111111ee"
+        padding (50, 50)
+        vbox:
+            spacing 25
+            xalign 0.5
+            
+            text "방패 미니게임 " size 38 color "#ffffff" xalign 0.5
+            
+            vbox:
+                spacing 10
+                text "• 조작 방법: W, A, S, D 로 방향 전환" size 22 color "#cccccc"
+                text "• 일반 투사체: 날아오는 방향에 맞춰 방어" size 22 color "#cccccc"
+                text "• 빨간색 투사체: 가까이 오면 반대편으로 순간이동" size 22 color "#cccccc"
+                text "• 목숨은 총 3개." size 22 color "#cccccc"
+
+            null height 10
+
+            textbutton "게임 시작":
+                xalign 0.5
+                padding (20, 10)
+                background "#3399ff"
+                hover_background "#44aaff"
+                text_color "#ffffff"
+                text_size 24
+                action Return()
+
 screen shield_game_4dir_screen():
 
     timer 0.03 repeat True action Function(update_game, 0.03)
@@ -216,19 +232,16 @@ screen shield_game_4dir_screen():
 
     add "#1a1a1a"
 
-    # 점수 / 목숨 
     vbox:
         xpos 20
         ypos 20
         text "점수: [score]" size 32 color "#ffffff"
         text "목숨: [lives]" size 32 color "#ff8888"
 
-    # 투사체
     for p in projectiles:
         $ pop_scale = (1.0 + max(0.0, 0.35 - p.push_time) if p.pushed else 1.0) * p.get_zoom()
         $ psize = int(PROJECTILE_SIZE * pop_scale)
         
-        # 색상: 밀쳐짐 -> 연두색, 반전 진행 중 -> 밝은 빨강, 일반 -> 노란색
         $ bg_color = "#ccffcc" if (p.pushed and p.push_time < 0.1) else ("#66ff99" if p.pushed else ("#ff3333" if p.p_type == "reverse" else "#ffcc00"))
 
         frame:
@@ -237,14 +250,12 @@ screen shield_game_4dir_screen():
             xysize (psize, psize)
             background bg_color
 
-    # 플레이어
     frame:
         xpos CENTER_X - PLAYER_SIZE // 2
         ypos CENTER_Y - PLAYER_SIZE // 2
         xysize (PLAYER_SIZE, PLAYER_SIZE)
         background "#888888"
 
-    # 타격 이펙트
     for e in hit_effects:
         $ ex, ey = e.position()
         add EFFECT_IMAGE:
@@ -255,7 +266,6 @@ screen shield_game_4dir_screen():
             zoom e.zoom()
             alpha e.alpha()
 
-    # 방패
     if shield_facing == "up":
         frame:
             xpos CENTER_X - 30
@@ -281,10 +291,7 @@ screen shield_game_4dir_screen():
             xysize (14, 60)
             background "#3399ff"
 
-    # 안내 문구
-    text "WASD로 방패 방향을 바꾸세요 (빨간색 = 반대편 가까이에서 회전)" xpos 20 ypos (GAME_HEIGHT - 50) size 22 color "#aaaaaa"
 
-    # 게임오버 처리
     if game_over:
         frame:
             align (0.5, 0.5)
@@ -298,6 +305,8 @@ screen shield_game_4dir_screen():
 
 
 label shield_minigame_4dir:
+    call screen shield_instruction_screen
+    
     $ new_game()
     call screen shield_game_4dir_screen
 
