@@ -254,3 +254,52 @@ label shield_minigame_4dir:
 
     "미니게임을 종료했습니다. 최종 점수는 [score]점입니다."
     return
+
+init python:
+    import random
+    import pygame
+
+    class CatchGame(renpy.Displayable):
+        def __init__(self):
+            super(CatchGame, self).__init__()
+            
+            self.score = 0
+            self.lives = 3
+            self.player_x = 640  
+            
+            self.items = []
+            self.spawn_timer = 0
+            
+            #이미지 넣어야함   
+            self.player_img = Image("player.png")
+            self.coin_img = Image("coin.png")
+            self.bomb_img = Image("bomb.png")
+
+        def render(self, width, height, st, at):
+            render = renpy.Render(width, height)
+
+            self.spawn_timer += 1
+            if self.spawn_timer > 30:
+                item_type = "bomb" if random.random() < 0.3 else "coin"
+                self.items.append([random.randint(50, width - 50), 0, random.randint(3, 7), item_type])
+                self.spawn_timer = 0
+
+                player_r = renpy.render(self.player_img, width, height, st, at)
+                render.blit(player_r, (self.player_x - 30, height -100))
+
+                new_item = []
+                for item in self.item:
+                    ix, iy, speed, itype = item
+                    iy += speed
+
+                    if iy >= height - 120 and iy <= height - 50:
+                        if abs(ix - self.player_x) <50:
+                            if types == "coin":
+                                salf.score += 10
+                                elif type == "bomb":
+                                    salf.lives -= 1
+                                    continue
+
+                    if iy
+
+       
