@@ -3,12 +3,15 @@ define p = Character("[player_name]")
 define n1 = Character("지나가던 사람")
 define s1 = Character("학생 1")
 define s2 = Character("학생 2")
+define s3 = Character("친구 1")
+define s4 = Character("친구 2")
 define z = Character("해설")
 define t = Character("선생님")
+define sy = Character("시스템")
 image prologue_end = "prologue_end"
 
 label start:
-    # 대화문
+    
     p "$*&(^$#%%((#@@&#$ (방향을 잘못잡았네;;)"
     p "#@$&#%%@&$#&$&#&@& (어 저기 사람이다)"
     p "@#%%$#$#@##$@$#^#"
@@ -45,13 +48,75 @@ label start:
     
     window hide
 
-    # 보여줄 이미지를 표시 
-    show prologue_end with dissolve
+    # 타이틀 이미지 넣어야함 
+    show prologueend:
+        xalign 0.5
+        yalign 0.5
+    with dissolve
 
-    # 6초간 대기
+    
     $ renpy.pause(6.0, hard=True)
 
-    #이미지 숨기기
-    hide prologue_end with dissolve
+    
+    hide prologueend with dissolve
+
+    window show
+
+    #불쌍한 코드들을 위해 사용처를...
+    # z "어느덧 학교에 살기 시작한지 18분….23.2173128379127837298473249초"
+    # z "이정도면 학생의 행동을 모두 파악했다"
+    # z "이제부터 시험 기간이라는데.. 뭔진 모르겠지만 분위기가 심상치 않다."
+
+    # "n교시 교실 안"
+    # t "자 얘들아 수업 시작한다 책 펴라"
+    # t "시험 직전 마지막 단원이야 무슨 뜻인지 알지? 수업 잘 들어라"
+    # p "(쌤 수업 너무 지루한데 폰이나 잠깐 볼까?)"
+    # menu:
+    #     "지금 바로 게임을 한다.":
+    #         play music "audio/bgm_game"
+    #         p "(오 선생님 못 들으셨나 본데?)"
+    #         s3 "(뭐야 너 게임하는 거야?)"
+    #         p "(ㅇㅇ 근데 뭐)"
+    #         s3 "(나도 같이하자)"
+    #         p "(ㅇㅋ)"
+    #         z "5분이 지났다"
+    #         s3 "아니 왜 그렇게 하는거야 넌 게임 접어라 걍"
+    #         t "너네 게임하니?"
+    #         p "아니요"
+    #         t "응 그래 너네 둘다 리로스쿨"
+    #         sy "리로스쿨이 '1' 올랐다"
+    #         stop music fadeout 0.5
+
+    #     "5분만 SNS를 본다.":
+    #         p "(오 선생님 못 들으셨나 본데?)"
+    #         z "5분이 지났다"
+    #         p "(아 어짜피 안걸릴 것 같은데 릴스나 볼까?)"
+    #         t "너 핸드폰하니?"
+    #         p "아닌데요?"
+    #         t "얘가 구라를 치네 너 리로스쿨"
+    #         sy "리로스쿨이 '1' 올랐다"
+
+    #     "폰을 가방에 집어넣는다":
+    #         "(휴대폰을 가방에 넣었다)"
+    #         p "(아무래도 수업 시간에 핸드폰은 좀 그렇지)"
+    #         p "(다행히 별일 없이 넘어갔다)"
+
+    #     "선생님께 '폰해도 되나요?' 라고 물어본다":          
+    #         p "선생님 저 폰 해도 되나요?"
+    #         t "되겠냐?"
+    #         p "그냥 정직하게 물어봤습니다."
+    #         t "그래 넣어"
+    #         "(휴대폰을 가방에 넣었다)"
+    #         p "(다행히 별일 없이 넘어갔다)"
+
+    # window show
+    # "(n분 뒤)"
+    # t "자 수업 끝 시험공부 열심히 해라"
+
+    
+
+
+
+        
 
     return
