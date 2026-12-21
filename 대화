@@ -31,7 +31,7 @@ label splashscreen:
     python:
         banned_names = ["관리자", "운영자", "바보", "admin"]
         
-        
+        #딱히 적을게 없음
         profanity_list = ["시발", "병신", "개새끼","장애인","ㅅㅂ""ㅄ","ㅂㅅ"] 
 
         while True:
